@@ -10,6 +10,13 @@ The application leverages the power of collaborative AI to simulate expert commi
 
 Preferred communication style: Simple, everyday language.
 
+### Workflow Requirements (Updated)
+- Generator agent creates protocols based on historical successful trials from database
+- All 12 expert agents review generated protocols to identify potential amendment risks
+- Focus on preventing cost overruns through comprehensive upfront review
+- Key areas: inclusion/exclusion criteria, disease indication, primary/secondary endpoints
+- Use historical data for proper context and evidence-based recommendations
+
 ## System Architecture
 
 ### Core Framework Architecture
@@ -25,11 +32,12 @@ The system implements a 4-tier agent hierarchy based on value contribution:
 - **Tier 3 (17% value)**: Specialized domain (Data Management, Technology Innovation, Supply Chain)
 - **Tier 4 (8% value)**: Quality & Risk (Ethics & Diversity, Risk Management, Competitive Intelligence)
 
-### Debate Management System
-- **Structured Debates**: Multi-round debate system with consensus building algorithms
-- **Argument Classification**: Arguments categorized by type (initial, response, counter, consensus)
-- **Consensus Scoring**: Real-time calculation of agreement levels across agents
-- **Memory System**: Agents maintain debate history and learning insights
+### Protocol Generation & Review System
+- **Generator Agent**: Creates protocols based on historical successful trials from database
+- **Expert Review**: All 12 agents review generated protocols for amendment risk identification
+- **Historical Data Integration**: Leverages past trial data for evidence-based recommendations
+- **Amendment Prevention**: Focus on comprehensive upfront review to avoid cost overruns
+- **Structured Reviews**: Reviews categorized by expertise area with consensus scoring
 
 ### Data Architecture
 - **Protocol Models**: Comprehensive data models for clinical trial protocols including phases, endpoints, and study designs
