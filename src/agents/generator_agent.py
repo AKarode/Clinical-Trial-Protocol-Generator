@@ -31,6 +31,22 @@ class ProtocolGeneratorAgent:
             indication = requirements.get('indication', 'Unknown')
             phase = requirements.get('phase', 'Phase III')
             target_enrollment = requirements.get('target_enrollment', 300)
+            intervention_type = requirements.get('intervention_type', 'Drug')
+            
+            # CRITICAL: Validate intervention safety before generation
+            from ..agents.safety_validator import InterventionSafetyValidator
+            
+            # Check if user specified a specific intervention
+            user_intervention = requirements.get('intervention_name', '[intervention]')
+            if user_intervention and user_intervention != '[intervention]':
+                safety_validator = InterventionSafetyValidator()
+                safety_result = safety_validator.validate_intervention(user_intervention, indication, phase)
+                
+                if not safety_result["is_safe"] or not safety_result["is_appropriate"]:
+                    error_msg = f"INTERVENTION REJECTED: {user_intervention} is not appropriate for {indication}. "
+                    error_msg += f"Safety issues: {'; '.join(safety_result['issues'])}"
+                    logger.error(error_msg)
+                    raise ValueError(error_msg)
             
             logger.info(f"Generating protocol for {indication}, {phase}")
             

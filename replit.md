@@ -13,11 +13,14 @@ Preferred communication style: Simple, everyday language.
 ### Workflow Requirements (Updated)
 - Generator agent creates NIH-compliant protocols based on historical successful trials from database
 - Protocol generation follows NIH Protocol Template for Phase 2/3 IND/IDE Clinical Trials
+- **CRITICAL SAFETY VALIDATION**: All interventions validated against FDA safety rules and medical appropriateness
+- System rejects inappropriate interventions (e.g., fentanyl for cancer) with detailed safety warnings
 - All 12 expert agents review generated protocols to identify potential amendment risks
 - Focus on preventing cost overruns through comprehensive upfront review
 - Key areas: inclusion/exclusion criteria, disease indication, primary/secondary endpoints
 - Use historical data for proper context and evidence-based recommendations
 - Generate protocols with full NIH template structure (15 sections)
+- Safety-critical rejections override consensus scoring
 
 ## System Architecture
 

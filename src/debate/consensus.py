@@ -32,12 +32,27 @@ class ConsensusBuilder:
         }
     
     def calculate_consensus(self, arguments: List[Argument]) -> float:
-        """Calculate consensus score from 0.0 to 1.0"""
+        """Calculate consensus score from 0.0 to 1.0 with safety override"""
         
         if not arguments:
             return 0.0
         
         try:
+            # Check for safety-critical rejections first
+            safety_rejections = [arg for arg in arguments if hasattr(arg, 'safety_critical') and arg.safety_critical]
+            if safety_rejections:
+                logger.warning(f"Safety-critical issues found - consensus forced to 0.0")
+                return 0.0
+            
+            # Check for any rejections from key safety agents
+            rejections = [arg for arg in arguments if hasattr(arg, 'approval_status') and arg.approval_status == 'REJECTED']
+            if rejections:
+                # If medical monitor or regulatory rejects, consensus is very low
+                critical_rejections = [r for r in rejections if hasattr(r, 'agent') and r.agent in ['Medical Monitor', 'Regulatory Affairs']]
+                if critical_rejections:
+                    logger.warning(f"Critical agent rejection found - consensus capped at 0.2")
+                    return 0.2
+            
             # Extract positions and their strengths
             positions = self._extract_positions(arguments)
             

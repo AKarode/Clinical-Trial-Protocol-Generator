@@ -298,45 +298,119 @@ IMPLEMENTATION_CONCERNS: Practical implementation should address the raised conc
             }
     
     def validate_protocol_element(self, element: Dict) -> Dict:
-        """Validate a protocol element from this agent's perspective"""
-        
-        validation_prompt = f"""
-        As a {self.role}, validate the following protocol element:
-
-        Element: {element}
-
-        Assess from your expertise perspective:
-        1. Scientific validity
-        2. Regulatory compliance
-        3. Practical feasibility
-        4. Risk factors
-        5. Potential for causing amendments
-
-        Provide:
-        VALIDATION_SCORE: [0-100 score]
-        ISSUES_FOUND: [List of problems or concerns]
-        RECOMMENDATIONS: [Specific improvements]
-        APPROVAL_STATUS: [APPROVED/CONDITIONAL/REJECTED]
-        """
+        """Validate a protocol element from this agent's perspective with safety checks"""
         
         try:
-            # For now, return a structured validation as the CrewAI integration needs adjustment
-            validation = f"""VALIDATION_SCORE: 85
-ISSUES_FOUND: Minor concerns from {self.role} perspective
-RECOMMENDATIONS: Implement with suggested modifications
-APPROVAL_STATUS: CONDITIONAL"""
+            # Import safety validator
+            from ..agents.safety_validator import InterventionSafetyValidator
+            
+            protocol = element.get("protocol", {})
+            indication = protocol.get("indication", "Unknown")
+            phase = protocol.get("phase", "Phase III")
+            
+            # Extract intervention from title or other fields
+            title = protocol.get("title", "")
+            intervention = self._extract_intervention_from_title(title)
+            
+            # Safety validation first
+            safety_validator = InterventionSafetyValidator()
+            safety_result = safety_validator.validate_intervention(intervention, indication, phase)
+            
+            # If safety validation fails, immediately reject
+            if not safety_result["is_safe"] or not safety_result["is_appropriate"]:
+                return {
+                    "validator": self.role,
+                    "element": element,
+                    "validation_score": safety_result["safety_score"],
+                    "issues_found": safety_result["issues"],
+                    "recommendations": safety_result["recommendations"],
+                    "approval_status": "REJECTED",
+                    "safety_critical": True,
+                    "timestamp": str(datetime.now())
+                }
+            
+            # Role-specific validation
+            role_validation = self._perform_role_specific_validation(element, safety_result)
+            
             return {
                 "validator": self.role,
                 "element": element,
-                "validation": validation,
+                "validation_score": role_validation["score"],
+                "issues_found": role_validation["issues"],
+                "recommendations": role_validation["recommendations"],
+                "approval_status": role_validation["status"],
+                "safety_validated": True,
                 "timestamp": str(datetime.now())
             }
+            
         except Exception as e:
             return {
                 "validator": self.role,
                 "validation": f"Validation failed: {str(e)}",
-                "error": True
+                "validation_score": 0,
+                "approval_status": "REJECTED",
+                "error": True,
+                "timestamp": str(datetime.now())
             }
+    
+    def _extract_intervention_from_title(self, title: str) -> str:
+        """Extract intervention name from protocol title"""
+        # Look for common patterns
+        if "study of" in title.lower():
+            # Pattern: "Phase III Study of [Drug] in [Condition]"
+            parts = title.lower().split("study of")
+            if len(parts) > 1:
+                intervention_part = parts[1].split(" in ")[0].strip()
+                return intervention_part
+        
+        # Default extraction
+        if "[intervention]" in title.lower():
+            return "[intervention]"
+        
+        return "unspecified intervention"
+    
+    def _perform_role_specific_validation(self, element: Dict, safety_result: Dict) -> Dict:
+        """Perform role-specific validation after safety checks pass"""
+        
+        # Base validation - each role can override this
+        base_score = 75
+        issues = []
+        recommendations = []
+        
+        # Role-specific logic would go here
+        if self.role == "Medical Monitor":
+            # Medical monitors focus on safety and clinical appropriateness
+            if safety_result["appropriateness_score"] < 90:
+                base_score -= 15
+                issues.append("Medical concern about intervention appropriateness")
+                recommendations.append("Provide stronger scientific rationale for intervention choice")
+        
+        elif self.role == "Regulatory Affairs":
+            # Regulatory focus on compliance and approval pathway
+            if safety_result["safety_score"] < 95:
+                base_score -= 20
+                issues.append("Regulatory concerns about intervention safety profile")
+                recommendations.append("Ensure intervention has appropriate regulatory status")
+        
+        elif self.role == "Statistician":
+            # Statistical concerns about study design
+            base_score = 80  # Generally less concerned with intervention choice
+            recommendations.append("Ensure statistical design matches intervention characteristics")
+        
+        # Determine approval status
+        if base_score >= 80:
+            status = "APPROVED"
+        elif base_score >= 60:
+            status = "CONDITIONAL"
+        else:
+            status = "REJECTED"
+        
+        return {
+            "score": base_score,
+            "issues": issues,
+            "recommendations": recommendations,
+            "status": status
+        }
     
     def get_memory_summary(self) -> Dict:
         """Get a summary of agent's memory and learning"""

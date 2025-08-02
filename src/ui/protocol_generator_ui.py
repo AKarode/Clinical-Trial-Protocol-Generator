@@ -53,6 +53,13 @@ def render_protocol_generation_interface():
                 help="Type of intervention being studied"
             )
             
+            intervention_name = st.text_input(
+                "Specific Intervention",
+                value="",
+                placeholder="e.g., Pembrolizumab, Novel insulin analog",
+                help="Specify the actual intervention being studied (leave blank for template)"
+            )
+            
             primary_objective = st.text_area(
                 "Primary Objective",
                 value="To evaluate the efficacy and safety of [intervention] in patients with [indication]",
@@ -108,9 +115,10 @@ def render_protocol_generation_interface():
             # Prepare generation parameters
             generation_params = {
                 "indication": indication,
-                "phase": phase,
+                "phase": phase,  
                 "target_enrollment": target_enrollment,
                 "intervention_type": intervention_type,
+                "intervention_name": intervention_name,
                 "primary_objective": primary_objective,
                 "study_population": study_population,
                 "success_threshold": success_threshold,
@@ -170,6 +178,25 @@ def render_generation_progress():
                 
             st.success("Protocol generated successfully!")
             st.rerun()
+            
+        except ValueError as e:
+            # Safety validation errors
+            if "INTERVENTION REJECTED" in str(e):
+                st.error("🚨 SAFETY VIOLATION: Inappropriate intervention detected")
+                st.error(str(e))
+                
+                # Show appropriate alternatives
+                from ..agents.safety_validator import InterventionSafetyValidator
+                validator = InterventionSafetyValidator()
+                appropriate = validator.get_appropriate_interventions(params.get('indication', ''))
+                
+                st.info("**Appropriate interventions for this indication:**")
+                for intervention in appropriate:
+                    st.write(f"• {intervention}")
+                    
+            else:
+                st.error(f"Validation error: {str(e)}")
+            st.session_state.generation_status = "failed"
             
         except Exception as e:
             st.error(f"Protocol generation failed: {str(e)}")
