@@ -8,7 +8,11 @@ import logging
 from typing import Dict, List, Optional, Any, Union
 from datetime import datetime
 import requests
-from crewai_tools import BaseTool
+try:
+    from crewai_tools import BaseTool
+except ImportError:
+    # Fallback if crewai_tools is not available
+    BaseTool = object
 from pydantic import BaseModel, Field
 import math
 

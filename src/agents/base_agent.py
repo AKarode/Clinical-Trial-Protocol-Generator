@@ -3,7 +3,11 @@ Base agent class for clinical trial protocol design
 """
 
 from crewai import Agent, LLM
-from crewai_tools import SerperDevTool
+try:
+    from crewai_tools import SerperDevTool
+except ImportError:
+    # Fallback if crewai_tools is not available
+    SerperDevTool = None
 from typing import Dict, List, Optional, Any
 from pydantic import BaseModel
 import os

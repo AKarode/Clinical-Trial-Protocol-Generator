@@ -2,7 +2,7 @@
 Configuration for all 12 specialized clinical trial protocol design agents
 """
 
-from typing import Dict, Any
+from typing import Dict, List, Any
 
 AGENT_CONFIGS: Dict[str, Dict[str, Any]] = {
     # ========== TIER 1: PRIMARY DECISION-MAKING (40% value) ==========
