@@ -189,7 +189,7 @@ def render_sidebar_controls():
         protocol = st.session_state.generated_protocol
         
         st.sidebar.metric("Sample Size", f"{protocol.get('sample_size', 0):,}")
-        st.sidebar.metric("Estimated Cost", f"${protocol.get('total_cost', 0):,.0f}")
+        st.sidebar.metric("Estimated Cost", f"${protocol.get('total_budget', protocol.get('estimated_cost', 0)):,.0f}")
         st.sidebar.metric("Amendment Risk", f"{protocol.get('amendment_risk', 0):.1%}")
     
     if st.session_state.review_results:

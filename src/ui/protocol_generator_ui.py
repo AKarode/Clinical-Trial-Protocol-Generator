@@ -237,7 +237,7 @@ def render_generated_protocol_preview():
                  help="Total study duration")
     
     with col3:
-        st.metric("Estimated Cost", f"${protocol.get('total_cost', 0):,.0f}",
+        st.metric("Estimated Cost", f"${protocol.get('total_budget', protocol.get('estimated_cost', 0)):,.0f}",
                  help="Total study budget")
     
     with col4:
@@ -342,33 +342,74 @@ def render_protocol_endpoints(protocol: Dict):
     st.write("**Primary Endpoints:**")
     primary_endpoints = protocol.get('primary_endpoints', [])
     
-    for i, endpoint in enumerate(primary_endpoints, 1):
-        with st.expander(f"Primary Endpoint {i}: {endpoint.get('name', 'Unnamed')}"):
-            col1, col2 = st.columns(2)
-            
-            with col1:
-                st.write(f"**Type:** {endpoint.get('type', 'Primary')}")
-                st.write(f"**Timepoint:** {endpoint.get('timepoint', 'Not specified')}")
-                st.write(f"**Method:** {endpoint.get('measurement_method', 'Not specified')}")
-            
-            with col2:
-                st.write(f"**Description:** {endpoint.get('description', 'Not specified')}")
-                st.write(f"**Rationale:** {endpoint.get('rationale', 'Not specified')}")
+    # Check if endpoints are strings (from summary) or objects (from full protocol)
+    full_protocol = st.session_state.get('full_protocol')
+    
+    if isinstance(primary_endpoints, list) and primary_endpoints and isinstance(primary_endpoints[0], str):
+        # Handle string endpoints from summary
+        for i, endpoint_name in enumerate(primary_endpoints, 1):
+            with st.expander(f"Primary Endpoint {i}: {endpoint_name}"):
+                if full_protocol and hasattr(full_protocol, 'primary_endpoints'):
+                    actual_endpoint = full_protocol.primary_endpoints[i-1] if i-1 < len(full_protocol.primary_endpoints) else None
+                    if actual_endpoint:
+                        col1, col2 = st.columns(2)
+                        with col1:
+                            st.write(f"**Description:** {actual_endpoint.description}")
+                            st.write(f"**Timepoint:** {actual_endpoint.timepoint}")
+                        with col2:
+                            st.write(f"**Type:** {actual_endpoint.type.value}")
+                            st.write(f"**Method:** {actual_endpoint.measurement_method}")
+                else:
+                    st.write("Detailed endpoint information available in full protocol")
+    else:
+        # Handle object endpoints (if accessed directly)
+        for i, endpoint in enumerate(primary_endpoints, 1):
+            if hasattr(endpoint, 'name'):
+                with st.expander(f"Primary Endpoint {i}: {endpoint.name}"):
+                    col1, col2 = st.columns(2)
+                    with col1:
+                        st.write(f"**Description:** {endpoint.description}")
+                        st.write(f"**Timepoint:** {endpoint.timepoint}")
+                    with col2:
+                        st.write(f"**Type:** {endpoint.type.value}")
+                        st.write(f"**Method:** {endpoint.measurement_method}")
+            else:
+                st.write(f"Endpoint {i}: Details not available")
     
     # Secondary Endpoints
     st.write("**Secondary Endpoints:**")
     secondary_endpoints = protocol.get('secondary_endpoints', [])
     
-    for i, endpoint in enumerate(secondary_endpoints, 1):
-        with st.expander(f"Secondary Endpoint {i}: {endpoint.get('name', 'Unnamed')}"):
-            col1, col2 = st.columns(2)
-            
-            with col1:
-                st.write(f"**Type:** {endpoint.get('type', 'Secondary')}")
-                st.write(f"**Timepoint:** {endpoint.get('timepoint', 'Not specified')}")
-            
-            with col2:
-                st.write(f"**Description:** {endpoint.get('description', 'Not specified')}")
+    if isinstance(secondary_endpoints, list) and secondary_endpoints and isinstance(secondary_endpoints[0], str):
+        # Handle string endpoints from summary
+        for i, endpoint_name in enumerate(secondary_endpoints, 1):
+            with st.expander(f"Secondary Endpoint {i}: {endpoint_name}"):
+                if full_protocol and hasattr(full_protocol, 'secondary_endpoints'):
+                    actual_endpoint = full_protocol.secondary_endpoints[i-1] if i-1 < len(full_protocol.secondary_endpoints) else None
+                    if actual_endpoint:
+                        col1, col2 = st.columns(2)
+                        with col1:
+                            st.write(f"**Description:** {actual_endpoint.description}")
+                            st.write(f"**Timepoint:** {actual_endpoint.timepoint}")
+                        with col2:
+                            st.write(f"**Type:** {actual_endpoint.type.value}")
+                            st.write(f"**Method:** {actual_endpoint.measurement_method}")
+                else:
+                    st.write("Detailed endpoint information available in full protocol")
+    else:
+        # Handle object endpoints
+        for i, endpoint in enumerate(secondary_endpoints, 1):
+            if hasattr(endpoint, 'name'):
+                with st.expander(f"Secondary Endpoint {i}: {endpoint.name}"):
+                    col1, col2 = st.columns(2)
+                    with col1:
+                        st.write(f"**Description:** {endpoint.description}")
+                        st.write(f"**Timepoint:** {endpoint.timepoint}")
+                    with col2:
+                        st.write(f"**Type:** {endpoint.type.value}")
+                        st.write(f"**Method:** {endpoint.measurement_method}")
+            else:
+                st.write(f"Endpoint {i}: Details not available")
 
 def render_protocol_population(protocol: Dict):
     """Render protocol population section"""

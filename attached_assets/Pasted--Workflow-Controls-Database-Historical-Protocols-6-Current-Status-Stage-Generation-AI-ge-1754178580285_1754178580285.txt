@@ -1,0 +1,128 @@
+
+🎛️ Workflow Controls
+🗄️ Database
+
+Historical Protocols
+
+6
+Current Status
+Stage: Generation
+
+AI generating protocol from historical data
+
+📊 Protocol Metrics
+Sample Size
+
+450
+Estimated Cost
+
+$0
+Amendment Risk
+
+22.5%
+🔄 Controls
+
+
+
+🧬 Clinical Trial Protocol AI Designer
+Generator-Based Workflow with Expert Review
+Leveraging historical data to prevent amendments and reduce costs
+
+✅ Configuration
+
+🔄 Generation
+
+⏳ Review
+
+⏳ Finalization
+
+🤖 Step 2: AI Protocol Generation
+The AI is analyzing historical successful trials and generating your optimized protocol.
+
+📄 Generated Protocol Preview
+Sample Size
+
+450
+Estimated Duration
+
+122 months
+Estimated Cost
+
+$0
+Amendment Risk
+
+22.5%
+-78% vs avg
+
+📋 Overview
+
+
+🎯 Endpoints
+
+
+👥 Population
+
+
+📊 Design
+
+
+💰 Budget
+
+Protocol Overview
+Study Title:
+
+A Phase III Randomized, Double-Blind, Placebo-Controlled Study to Evaluate the Safety and Efficacy of in Patients with Non-Small Cell Lung Cancer
+
+Indication:
+
+Non-Small Cell Lung Cancer
+
+Phase:
+
+Phase III
+
+Study Type:
+
+Interventional
+
+Primary Objective:
+
+Not specified
+
+Study Population:
+
+Not specified
+
+Intervention:
+
+Experimental treatment
+
+Historical Data Foundation
+Historical Trials Used
+
+5
+Average Success Rate
+
+82.0%
+Average Amendments
+
+1.8
+AttributeError: 'str' object has no attribute 'get'
+Traceback:
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/streamlit/runtime/scriptrunner/exec_code.py", line 128, in exec_func_with_error_handling
+    result = func()
+             ^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/streamlit/runtime/scriptrunner/script_runner.py", line 669, in code_to_exec
+    exec(code, module.__dict__)  # noqa: S102
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/main_generator.py", line 481, in <module>
+    main()
+File "/home/runner/workspace/main_generator.py", line 251, in main
+    render_generation_stage()
+File "/home/runner/workspace/main_generator.py", line 287, in render_generation_stage
+    render_generated_protocol_preview()
+File "/home/runner/workspace/src/ui/protocol_generator_ui.py", line 257, in render_generated_protocol_preview
+    render_protocol_endpoints(protocol)
+File "/home/runner/workspace/src/ui/protocol_generator_ui.py", line 346, in render_protocol_endpoints
+    with st.expander(f"Primary Endpoint {i}: {endpoint.get('name', 'Unnamed')}"):
+                                              ^^^^^^^^^^^^
