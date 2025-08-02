@@ -289,14 +289,14 @@ def run_protocol_debates(design_elements: List[Dict],
         
         # Store results
         protocol_decisions[element['topic']] = debate_result
-        st.session_state.consensus_scores[element['topic']] = debate_result.get('consensus_score', 0.0)
+        st.session_state.consensus_scores[element['topic']] = debate_result.consensus_score
         
         # Add to debate history
         st.session_state.debate_history.append({
             "topic": element['topic'],
-            "arguments": debate_result.get('arguments', []),
-            "consensus_score": debate_result.get('consensus_score', 0.0),
-            "final_decision": debate_result.get('final_decision', ''),
+            "arguments": [arg.model_dump() for round_data in debate_result.rounds for arg in round_data.arguments],
+            "consensus_score": debate_result.consensus_score,
+            "final_decision": debate_result.final_decision,
             "timestamp": datetime.now().isoformat()
         })
     
