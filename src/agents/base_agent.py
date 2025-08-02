@@ -1,0 +1,324 @@
+"""
+Base agent class for clinical trial protocol design
+"""
+
+from crewai import Agent, LLM
+from crewai_tools import SerperDevTool
+from typing import Dict, List, Optional, Any
+from pydantic import BaseModel
+import os
+
+class AgentMemory(BaseModel):
+    """Memory structure for agent context"""
+    debate_history: List[Dict] = []
+    research_cache: Dict[str, Any] = {}
+    consensus_patterns: List[Dict] = []
+    learning_insights: List[str] = []
+
+class BaseProtocolAgent:
+    """Base class for all clinical trial protocol design agents"""
+    
+    def __init__(self, config: Dict):
+        self.config = config
+        self.role = config['role']
+        self.goal = config['goal']
+        self.backstory = config['backstory']
+        self.tools_config = config.get('tools', [])
+        self.priority = config.get('priority', 'P3')
+        self.value_contribution = config.get('value_contribution', 0.05)
+        self.tier = config.get('tier', 4)
+        
+        # Initialize LLM with Groq
+        self.llm = LLM(
+            model="groq/llama-3.3-70b-versatile",
+            api_key=os.getenv("GROQ_API_KEY", "default_key"),
+            temperature=0.7,
+            max_tokens=2000
+        )
+        
+        # Initialize tools
+        self.tools = self._initialize_tools()
+        
+        # Initialize memory
+        self.memory = AgentMemory()
+        
+        # Create the CrewAI agent
+        self.agent = self._create_agent()
+    
+    def _initialize_tools(self) -> List:
+        """Initialize tools based on agent configuration"""
+        tools = []
+        
+        if "search" in self.tools_config:
+            tools.append(SerperDevTool(
+                api_key=os.getenv("SERPER_API_KEY", "default_key")
+            ))
+        
+        # Add more specialized tools based on agent role
+        if self.role == "Statistician":
+            from ..tools.research_tools import StatisticalCalculator
+            tools.append(StatisticalCalculator())
+        
+        elif self.role == "Regulatory Expert":
+            from ..tools.research_tools import RegulatoryDatabase
+            tools.append(RegulatoryDatabase())
+        
+        elif self.role == "Medical Monitor":
+            from ..tools.research_tools import ClinicalGuidelines
+            tools.append(ClinicalGuidelines())
+        
+        return tools
+    
+    def _create_agent(self) -> Agent:
+        """Create the CrewAI agent instance"""
+        enhanced_backstory = f"""
+        {self.backstory}
+        
+        You are part of a multi-agent system designing clinical trial protocols.
+        Your expertise is critical for ensuring protocol quality and reducing amendments.
+        
+        When participating in debates:
+        1. Provide evidence-based arguments
+        2. Consider other agents' perspectives
+        3. Focus on practical implementation
+        4. Prioritize patient safety and scientific rigor
+        5. Be willing to compromise when appropriate
+        
+        Your value contribution to the team: {self.value_contribution*100:.1f}%
+        Priority level: {self.priority}
+        """
+        
+        return Agent(
+            role=self.role,
+            goal=self.goal,
+            backstory=enhanced_backstory,
+            tools=self.tools,
+            llm=self.llm,
+            allow_delegation=True,
+            verbose=True,
+            max_iter=3,
+            memory=True
+        )
+    
+    def research_topic(self, topic: str, context: Dict = None) -> Dict:
+        """Research a specific topic using available tools"""
+        # Check memory cache first
+        cache_key = f"{topic}_{hash(str(context))}"
+        if cache_key in self.memory.research_cache:
+            return self.memory.research_cache[cache_key]
+        
+        # Conduct research
+        research_prompt = f"""
+        As a {self.role}, research the following topic for clinical trial protocol design:
+        
+        Topic: {topic}
+        Context: {context or 'General clinical trial context'}
+        
+        Provide:
+        1. Key evidence and data points
+        2. Regulatory considerations
+        3. Practical implementation factors
+        4. Potential risks or challenges
+        5. Best practice recommendations
+        
+        Focus on actionable insights that will help in protocol design decisions.
+        """
+        
+        try:
+            result = self.agent.execute_task(research_prompt)
+            
+            # Cache the result
+            research_data = {
+                "topic": topic,
+                "findings": result,
+                "timestamp": str(datetime.now()),
+                "agent": self.role
+            }
+            
+            self.memory.research_cache[cache_key] = research_data
+            return research_data
+            
+        except Exception as e:
+            return {
+                "topic": topic,
+                "findings": f"Research failed: {str(e)}",
+                "error": True,
+                "agent": self.role
+            }
+    
+    def generate_position(self, topic: str, description: str, context: Dict = None) -> Dict:
+        """Generate a position on a debate topic"""
+        
+        # First, research the topic
+        research = self.research_topic(topic, context)
+        
+        # Generate informed position
+        position_prompt = f"""
+        As a {self.role} with expertise in {self.goal.lower()}, 
+        provide your position on the following clinical trial design element:
+
+        Topic: {topic}
+        Description: {description}
+        Context: {context or {}}
+
+        Research findings: {research.get('findings', 'No research available')}
+
+        Structure your response as follows:
+
+        REASONING: [Step-by-step analysis of the topic from your expertise perspective]
+
+        POSITION: [Your clear stance with specific recommendations]
+
+        EVIDENCE: [3-5 specific data points, citations, or examples supporting your position]
+
+        RISKS: [Potential issues or challenges with your recommendation]
+
+        IMPLEMENTATION: [Practical steps for implementing your recommendation]
+
+        ALTERNATIVES: [Alternative approaches you would consider acceptable]
+
+        Remember to consider:
+        - Patient safety and welfare
+        - Scientific validity and rigor
+        - Regulatory requirements
+        - Practical feasibility
+        - Cost-effectiveness
+        - Impact on trial timeline and recruitment
+        """
+        
+        try:
+            response = self.agent.execute_task(position_prompt)
+            
+            position_data = {
+                "agent": self.role,
+                "topic": topic,
+                "response": response,
+                "research_used": research,
+                "timestamp": str(datetime.now()),
+                "priority": self.priority,
+                "value_weight": self.value_contribution
+            }
+            
+            # Store in memory
+            self.memory.debate_history.append(position_data)
+            
+            return position_data
+            
+        except Exception as e:
+            return {
+                "agent": self.role,
+                "topic": topic,
+                "response": f"Failed to generate position: {str(e)}",
+                "error": True
+            }
+    
+    def respond_to_debate(self, topic: str, other_positions: List[Dict], round_number: int) -> Dict:
+        """Respond to other agents' positions in a debate"""
+        
+        # Format other positions
+        other_args = "\n\n".join([
+            f"**{pos['agent']}**: {pos.get('response', 'No response')}"
+            for pos in other_positions if pos['agent'] != self.role
+        ])
+        
+        response_prompt = f"""
+        This is round {round_number} of a debate on: {topic}
+
+        Other agents have provided the following positions:
+        {other_args}
+
+        As a {self.role}, provide your response considering:
+        1. Areas of agreement with other agents
+        2. Points of disagreement and why
+        3. Potential compromises or middle ground
+        4. Additional evidence that supports or challenges other positions
+        5. Refined recommendation based on the discussion
+
+        Structure your response:
+
+        AGREEMENTS: [Points where you agree with others and why]
+
+        DISAGREEMENTS: [Points of contention with specific counterarguments]
+
+        NEW_EVIDENCE: [Additional data or insights not yet discussed]
+
+        REFINED_POSITION: [Your updated stance considering all input]
+
+        PROPOSED_COMPROMISE: [Specific compromise solution if disagreements exist]
+
+        IMPLEMENTATION_CONCERNS: [Practical issues with others' proposals]
+
+        Be constructive and focus on finding the best solution for the trial protocol.
+        """
+        
+        try:
+            response = self.agent.execute_task(response_prompt)
+            
+            response_data = {
+                "agent": self.role,
+                "topic": topic,
+                "round": round_number,
+                "response": response,
+                "responding_to": [pos['agent'] for pos in other_positions],
+                "timestamp": str(datetime.now())
+            }
+            
+            self.memory.debate_history.append(response_data)
+            return response_data
+            
+        except Exception as e:
+            return {
+                "agent": self.role,
+                "response": f"Failed to respond: {str(e)}",
+                "error": True
+            }
+    
+    def validate_protocol_element(self, element: Dict) -> Dict:
+        """Validate a protocol element from this agent's perspective"""
+        
+        validation_prompt = f"""
+        As a {self.role}, validate the following protocol element:
+
+        Element: {element}
+
+        Assess from your expertise perspective:
+        1. Scientific validity
+        2. Regulatory compliance
+        3. Practical feasibility
+        4. Risk factors
+        5. Potential for causing amendments
+
+        Provide:
+        VALIDATION_SCORE: [0-100 score]
+        ISSUES_FOUND: [List of problems or concerns]
+        RECOMMENDATIONS: [Specific improvements]
+        APPROVAL_STATUS: [APPROVED/CONDITIONAL/REJECTED]
+        """
+        
+        try:
+            validation = self.agent.execute_task(validation_prompt)
+            return {
+                "validator": self.role,
+                "element": element,
+                "validation": validation,
+                "timestamp": str(datetime.now())
+            }
+        except Exception as e:
+            return {
+                "validator": self.role,
+                "validation": f"Validation failed: {str(e)}",
+                "error": True
+            }
+    
+    def get_memory_summary(self) -> Dict:
+        """Get a summary of agent's memory and learning"""
+        return {
+            "agent": self.role,
+            "debates_participated": len(self.memory.debate_history),
+            "research_topics": list(self.memory.research_cache.keys()),
+            "consensus_patterns": self.memory.consensus_patterns,
+            "learning_insights": self.memory.learning_insights
+        }
+
+# Import datetime for timestamp functionality
+from datetime import datetime
