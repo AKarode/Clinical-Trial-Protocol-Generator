@@ -11,11 +11,13 @@ The application leverages the power of collaborative AI to simulate expert commi
 Preferred communication style: Simple, everyday language.
 
 ### Workflow Requirements (Updated)
-- Generator agent creates protocols based on historical successful trials from database
+- Generator agent creates NIH-compliant protocols based on historical successful trials from database
+- Protocol generation follows NIH Protocol Template for Phase 2/3 IND/IDE Clinical Trials
 - All 12 expert agents review generated protocols to identify potential amendment risks
 - Focus on preventing cost overruns through comprehensive upfront review
 - Key areas: inclusion/exclusion criteria, disease indication, primary/secondary endpoints
 - Use historical data for proper context and evidence-based recommendations
+- Generate protocols with full NIH template structure (15 sections)
 
 ## System Architecture
 
@@ -33,11 +35,14 @@ The system implements a 4-tier agent hierarchy based on value contribution:
 - **Tier 4 (8% value)**: Quality & Risk (Ethics & Diversity, Risk Management, Competitive Intelligence)
 
 ### Protocol Generation & Review System
+- **NIH-Compliant Generator**: Creates protocols following NIH Protocol Template structure
 - **Generator Agent**: Creates protocols based on historical successful trials from database
+- **15-Section Template**: Full NIH template with objectives, design, population, statistics, etc.
 - **Expert Review**: All 12 agents review generated protocols for amendment risk identification
 - **Historical Data Integration**: Leverages past trial data for evidence-based recommendations
 - **Amendment Prevention**: Focus on comprehensive upfront review to avoid cost overruns
 - **Structured Reviews**: Reviews categorized by expertise area with consensus scoring
+- **Export Capabilities**: NIH-compliant Word template export functionality
 
 ### Data Architecture
 - **Protocol Models**: Comprehensive data models for clinical trial protocols including phases, endpoints, and study designs

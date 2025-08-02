@@ -10,6 +10,7 @@ import logging
 from ..models.protocol import ClinicalProtocol, ProtocolPhase, Endpoint, EndpointType
 from ..models.protocol import InclusionCriterion, ExclusionCriterion, SampleSize, StudyDesign
 from ..models.protocol import StatisticalPlan, BudgetEstimate, Timeline, RiskAssessment
+from ..models.nih_protocol import NIHProtocol
 from ..database.protocol_database import ProtocolDatabase
 
 logger = logging.getLogger(__name__)
@@ -93,6 +94,133 @@ class ProtocolGeneratorAgent:
         except Exception as e:
             logger.error(f"Protocol generation failed: {str(e)}")
             raise
+    
+    def _generate_nih_compliant_protocol(self, protocol: ClinicalProtocol, requirements: Dict[str, Any]) -> NIHProtocol:
+        """Generate NIH-compliant protocol format from base protocol"""
+        
+        indication = requirements.get('indication', 'Unknown')
+        phase = requirements.get('phase', 'Phase III')
+        intervention_type = requirements.get('intervention_type', 'Drug')
+        
+        # Create NIH protocol structure
+        nih_protocol = NIHProtocol(
+            protocol_title=f"A {phase} Clinical Trial of [Study Drug/Device] for the Treatment of {indication}",
+            protocol_id=protocol.protocol_id,
+            principal_investigator={
+                "name": "Dr. [Principal Investigator Name]",
+                "title": "Principal Investigator",
+                "institution": "[Institution Name]",
+                "phone": "[Phone Number]",
+                "email": "[Email Address]"
+            },
+            sponsor="[Sponsor Name]",
+            
+            # Section 1.0 - Objectives and Endpoints
+            objectives_and_endpoints={
+                "primary_objective": f"To evaluate the safety and efficacy of [intervention] in patients with {indication}",
+                "primary_endpoints": [ep.description for ep in protocol.primary_endpoints],
+                "secondary_objectives": f"To assess additional safety and efficacy parameters of [intervention] in {indication}",
+                "secondary_endpoints": [ep.description for ep in protocol.secondary_endpoints] if protocol.secondary_endpoints else [],
+                "exploratory_endpoints": []
+            },
+            
+            # Section 2.0 - Background and Rationale
+            background_and_rationale={
+                "disease_background": f"{indication} is a significant medical condition requiring new therapeutic approaches.",
+                "intervention_rationale": f"[Study intervention] has shown promise in preclinical and early clinical studies.",
+                "dose_rationale": "The selected dose is based on prior clinical experience and safety data.",
+                "study_rationale": f"This study will provide critical evidence for the use of [intervention] in {indication}."
+            },
+            
+            # Section 3.0 - Study Design
+            study_design={
+                "study_type": protocol.study_design.design_type,
+                "study_phase": phase,
+                "randomization": "Yes" if protocol.study_design.randomization else "No",
+                "blinding": protocol.study_design.blinding,
+                "control_group": protocol.study_design.control_type,
+                "study_duration": protocol.study_design.study_duration,
+                "number_of_arms": len(protocol.study_design.treatment_arms)
+            },
+            
+            # Section 4.0 - Study Population
+            study_population={
+                "target_population": protocol.target_population,
+                "sample_size": protocol.sample_size.total_sample_size,
+                "inclusion_criteria": [ic.criterion for ic in protocol.inclusion_criteria],
+                "exclusion_criteria": [ec.criterion for ec in protocol.exclusion_criteria],
+                "recruitment_strategy": "Patients will be recruited from clinical sites with appropriate expertise."
+            },
+            
+            # Section 5.0 - Study Interventions
+            study_interventions={
+                "intervention_description": f"[Description of {intervention_type} intervention]",
+                "dosing_regimen": "[Dosing schedule and administration details]",
+                "concomitant_medications": "Standard supportive care medications are allowed",
+                "intervention_compliance": "Compliance will be monitored through [method]"
+            },
+            
+            # Section 6.0 - Study Activities and Assessments
+            study_activities={
+                "screening_procedures": "Medical history, physical examination, laboratory assessments",
+                "baseline_assessments": "Complete baseline evaluations as per protocol schedule",
+                "treatment_assessments": "Regular safety and efficacy assessments during treatment",
+                "follow_up_assessments": "Long-term follow-up for safety and efficacy"
+            },
+            
+            # Section 7.0 - Safety Considerations  
+            safety_considerations={
+                "safety_monitoring": "Continuous safety monitoring throughout the study",
+                "adverse_event_reporting": "All adverse events will be documented and reported",
+                "stopping_rules": "Predefined stopping rules for safety concerns",
+                "safety_run_in": "Initial safety run-in phase if applicable"
+            },
+            
+            # Section 8.0 - Statistical Considerations
+            statistical_considerations={
+                "sample_size_justification": f"Sample size of {protocol.sample_size.total_sample_size} provides {protocol.sample_size.power*100}% power",
+                "primary_analysis": protocol.statistical_plan.primary_analysis,
+                "secondary_analyses": protocol.statistical_plan.secondary_analyses,
+                "interim_analyses": protocol.statistical_plan.interim_analysis_plan or "No interim analyses planned"
+            },
+            
+            # Section 9.0 - Data Management
+            data_management={
+                "data_collection": "Electronic data capture system will be used",
+                "data_quality": "Regular data monitoring and quality checks",
+                "data_security": "Data will be stored securely with appropriate access controls"
+            },
+            
+            # Section 10.0 - Quality Control
+            quality_control={
+                "monitoring_plan": "Clinical monitoring will be conducted per ICH-GCP guidelines",
+                "audit_plan": "Internal and external audits as required",
+                "quality_assurance": "Comprehensive quality assurance program"
+            },
+            
+            # Section 11.0 - Ethics
+            ethics={
+                "irb_approval": "IRB/EC approval required before study initiation",
+                "informed_consent": "Written informed consent required from all participants",
+                "ethical_considerations": "Study will be conducted per Declaration of Helsinki"
+            },
+            
+            # Section 12.0 - Data Handling  
+            data_handling={
+                "data_retention": "Data will be retained per regulatory requirements",
+                "data_sharing": "Data sharing per institutional and regulatory policies",
+                "confidentiality": "Patient confidentiality maintained throughout"
+            },
+            
+            # Section 13.0 - Publication Policy
+            publication_policy={
+                "publication_plan": "Results will be published in peer-reviewed journals",
+                "authorship": "Authorship per ICMJE guidelines",
+                "data_disclosure": "Summary data will be made available as appropriate"
+            }
+        )
+        
+        return nih_protocol
     
     def _get_historical_protocols(self, indication: str, phase: str) -> List[Dict]:
         """Retrieve historical protocols for similar indication and phase"""

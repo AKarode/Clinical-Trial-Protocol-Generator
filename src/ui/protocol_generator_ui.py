@@ -122,25 +122,9 @@ def render_protocol_generation_interface():
             # Store in session state and generate protocol immediately
             st.session_state.generation_params = generation_params
             
-            # Actually generate the protocol here
-            try:
-                from ..agents.generator_agent import ProtocolGeneratorAgent
-                
-                with st.spinner("Generating protocol from historical data..."):
-                    generator = ProtocolGeneratorAgent()
-                    protocol = generator.generate_protocol(generation_params)
-                    
-                    # Store generated protocol
-                    st.session_state.generated_protocol = protocol.get_protocol_summary()
-                    st.session_state.full_protocol = protocol
-                    st.session_state.generation_status = "complete"
-                    
-                st.success("Protocol generated successfully!")
-                st.rerun()
-                
-            except Exception as e:
-                st.error(f"Protocol generation failed: {str(e)}")
-                st.session_state.generation_status = "failed"
+            # Set generation status first
+            st.session_state.generation_status = "generating"
+            st.rerun()
     
     with col2:
         if st.button("📁 Load Template", use_container_width=True):
@@ -170,20 +154,27 @@ def render_generation_progress():
     elif st.session_state.get('generation_status') == 'generating':
         st.header("🔄 Generating Protocol...")
         
-        progress_container = st.container()
-        
-        with progress_container:
-            progress_bar = st.progress(0)
-            status_text = st.empty()
+        # Actually generate the protocol here
+        try:
+            from ..agents.generator_agent import ProtocolGeneratorAgent
             
-            # Simulate generation steps
-            generation_steps = [
-                ("Analyzing historical data...", 0.2),
-                ("Generating endpoints...", 0.4),
-                ("Creating inclusion/exclusion criteria...", 0.6),
-                ("Calculating sample size...", 0.8),
-                ("Finalizing protocol structure...", 1.0)
-            ]
+            with st.spinner("Generating NIH-compliant protocol from historical data..."):
+                generator = ProtocolGeneratorAgent()
+                params = st.session_state.get('generation_params', {})
+                protocol = generator.generate_protocol(params)
+                
+                # Store generated protocol
+                st.session_state.generated_protocol = protocol.get_protocol_summary()
+                st.session_state.full_protocol = protocol
+                st.session_state.generation_status = "complete"
+                
+            st.success("Protocol generated successfully!")
+            st.rerun()
+            
+        except Exception as e:
+            st.error(f"Protocol generation failed: {str(e)}")
+            st.session_state.generation_status = "failed"
+            st.exception(e)
             
             for step, progress in generation_steps:
                 status_text.text(step)
