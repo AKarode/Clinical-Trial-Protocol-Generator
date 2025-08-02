@@ -38,14 +38,15 @@ The system implements a 4-tier agent hierarchy based on value contribution:
 - **Tier 4 (8% value)**: Quality & Risk (Ethics & Diversity, Risk Management, Competitive Intelligence)
 
 ### Protocol Generation & Review System
-- **NIH-Compliant Generator**: Creates protocols following NIH Protocol Template structure
-- **Generator Agent**: Creates protocols based on historical successful trials from database
-- **15-Section Template**: Full NIH template with objectives, design, population, statistics, etc.
+- **Comprehensive Protocol Generator**: Creates detailed 60-80 page protocols with extensive analysis
+- **NIH-Compliant Structure**: Full 15-section NIH Protocol Template compliance
+- **Realistic Cost & Timeline Calculations**: Industry-benchmarked budgets ($25K-$120K per patient) and timelines (18-60 months)
+- **Extensive Clinical Content**: 20-40 inclusion/exclusion criteria, 5-15 endpoints per category, detailed statistical plans
+- **Safety Validation System**: Blocks inappropriate interventions with FDA compliance checks
+- **Historical Data Integration**: Uses actual protocol data from database for evidence-based recommendations
 - **Expert Review**: All 12 agents review generated protocols for amendment risk identification
-- **Historical Data Integration**: Leverages past trial data for evidence-based recommendations
-- **Amendment Prevention**: Focus on comprehensive upfront review to avoid cost overruns
-- **Structured Reviews**: Reviews categorized by expertise area with consensus scoring
-- **Export Capabilities**: NIH-compliant Word template export functionality
+- **Amendment Prevention**: Comprehensive upfront design to avoid cost overruns and protocol changes
+- **Industry-Standard Quality**: Professional-grade protocols suitable for regulatory submission
 
 ### Data Architecture
 - **Protocol Models**: Comprehensive data models for clinical trial protocols including phases, endpoints, and study designs

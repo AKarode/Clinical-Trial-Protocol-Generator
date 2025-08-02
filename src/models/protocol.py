@@ -210,7 +210,7 @@ class ClinicalProtocol(BaseModel):
         }
     
     def get_protocol_summary(self) -> Dict[str, Any]:
-        """Get a summary of the protocol"""
+        """Get a comprehensive summary of the protocol"""
         return {
             "protocol_id": self.protocol_id,
             "title": self.title,
@@ -219,10 +219,20 @@ class ClinicalProtocol(BaseModel):
             "total_endpoints": len(self.primary_endpoints) + len(self.secondary_endpoints),
             "sample_size": self.sample_size.total_sample_size,
             "duration_months": self.timeline.total_duration_months,
+            "total_budget": self.budget_estimate.total_budget,
+            "per_patient_cost": self.budget_estimate.per_patient_cost,
             "estimated_cost": self.budget_estimate.total_budget,
             "consensus_score": self.consensus_score,
             "quality_score": self.quality_score,
-            "amendment_risk": self.risk_assessment.amendment_risk_score
+            "amendment_risk": self.risk_assessment.amendment_risk_score,
+            "primary_endpoints": [ep.name for ep in self.primary_endpoints],
+            "secondary_endpoints": [ep.name for ep in self.secondary_endpoints] if self.secondary_endpoints else [],
+            "inclusion_criteria_count": len(self.inclusion_criteria),
+            "exclusion_criteria_count": len(self.exclusion_criteria),
+            "site_requirements_count": len(self.site_requirements) if self.site_requirements else 0,
+            "cost_savings": self.cost_savings_estimate,
+            "enrollment_timeline": f"{self.timeline.enrollment_months} months",
+            "treatment_duration": f"{self.timeline.treatment_months} months"
         }
     
     def export_for_review(self) -> Dict[str, Any]:

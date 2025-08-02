@@ -24,87 +24,16 @@ class ProtocolGeneratorAgent:
         self.success_patterns = {}
         
     def generate_protocol(self, requirements: Dict[str, Any]) -> ClinicalProtocol:
-        """Generate a complete protocol based on requirements and historical data"""
+        """Generate a complete protocol using comprehensive generator"""
         
         try:
-            # Extract key requirements
-            indication = requirements.get('indication', 'Unknown')
-            phase = requirements.get('phase', 'Phase III')
-            target_enrollment = requirements.get('target_enrollment', 300)
-            intervention_type = requirements.get('intervention_type', 'Drug')
+            # Use the comprehensive generator for detailed protocols
+            from ..agents.comprehensive_generator import ComprehensiveProtocolGenerator
             
-            # CRITICAL: Validate intervention safety before generation
-            from ..agents.safety_validator import InterventionSafetyValidator
+            comprehensive_generator = ComprehensiveProtocolGenerator(self.database)
+            protocol = comprehensive_generator.generate_comprehensive_protocol(requirements)
             
-            # Check if user specified a specific intervention
-            user_intervention = requirements.get('intervention_name', '[intervention]')
-            if user_intervention and user_intervention != '[intervention]':
-                safety_validator = InterventionSafetyValidator()
-                safety_result = safety_validator.validate_intervention(user_intervention, indication, phase)
-                
-                if not safety_result["is_safe"] or not safety_result["is_appropriate"]:
-                    error_msg = f"INTERVENTION REJECTED: {user_intervention} is not appropriate for {indication}. "
-                    error_msg += f"Safety issues: {'; '.join(safety_result['issues'])}"
-                    logger.error(error_msg)
-                    raise ValueError(error_msg)
-            
-            logger.info(f"Generating protocol for {indication}, {phase}")
-            
-            # Retrieve relevant historical protocols
-            historical_data = self._get_historical_protocols(indication, phase)
-            
-            # Generate protocol components based on historical patterns
-            protocol_id = f"PROTO_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-            
-            # Generate endpoints based on successful historical trials
-            primary_endpoints = self._generate_endpoints(indication, phase, historical_data, "primary")
-            secondary_endpoints = self._generate_endpoints(indication, phase, historical_data, "secondary")
-            
-            # Generate inclusion/exclusion criteria
-            inclusion_criteria = self._generate_inclusion_criteria(indication, phase, historical_data)
-            exclusion_criteria = self._generate_exclusion_criteria(indication, phase, historical_data)
-            
-            # Generate sample size based on historical success rates
-            sample_size = self._generate_sample_size(indication, phase, target_enrollment, historical_data)
-            
-            # Generate study design
-            study_design = self._generate_study_design(indication, phase, historical_data)
-            
-            # Generate statistical plan
-            statistical_plan = self._generate_statistical_plan(indication, phase, historical_data)
-            
-            # Generate budget and timeline estimates
-            budget_estimate = self._generate_budget_estimate(target_enrollment, phase, historical_data)
-            timeline = self._generate_timeline(phase, target_enrollment, historical_data)
-            
-            # Generate risk assessment
-            risk_assessment = self._generate_risk_assessment(indication, phase, historical_data)
-            
-            # Create the complete protocol
-            protocol = ClinicalProtocol(
-                protocol_id=protocol_id,
-                title=f"{phase} Study of [Intervention] in {indication}",
-                phase=ProtocolPhase(phase),
-                indication=indication,
-                primary_endpoints=primary_endpoints,
-                secondary_endpoints=secondary_endpoints,
-                inclusion_criteria=inclusion_criteria,
-                exclusion_criteria=exclusion_criteria,
-                target_population=f"Patients with {indication}",
-                sample_size=sample_size,
-                study_design=study_design,
-                statistical_plan=statistical_plan,
-                site_requirements=[],  # Will be filled by site feasibility agent
-                budget_estimate=budget_estimate,
-                timeline=timeline,
-                risk_assessment=risk_assessment,
-                amendments_prevented=[],
-                consensus_score=0.0,  # Will be calculated after review
-                debate_summary={},  # Will be filled after agent reviews
-                cost_savings_estimate=0
-            )
-            
-            logger.info(f"Generated protocol {protocol_id} successfully")
+            logger.info(f"Generated comprehensive protocol successfully")
             return protocol
             
         except Exception as e:
