@@ -10,6 +10,7 @@ import logging
 from ..models.protocol import ClinicalProtocol, ProtocolPhase, Endpoint, EndpointType
 from ..models.protocol import InclusionCriterion, ExclusionCriterion, SampleSize, StudyDesign
 from ..models.protocol import StatisticalPlan, BudgetEstimate, Timeline, RiskAssessment
+from ..database.protocol_database import ProtocolDatabase
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +18,7 @@ class ProtocolGeneratorAgent:
     """Generates clinical trial protocols based on historical successful trials"""
     
     def __init__(self, database_connection=None):
-        self.database = database_connection
+        self.database = database_connection or ProtocolDatabase()
         self.historical_protocols = []
         self.success_patterns = {}
         
@@ -96,8 +97,24 @@ class ProtocolGeneratorAgent:
     def _get_historical_protocols(self, indication: str, phase: str) -> List[Dict]:
         """Retrieve historical protocols for similar indication and phase"""
         
-        # Mock historical data - in production this would query the database
-        historical_data = [
+        # Get protocols from database
+        historical_data = self.database.get_protocols_by_indication(
+            indication, 
+            min_success_rate=0.7,
+            max_amendments=3
+        )
+        
+        # If no specific protocols found, get successful protocols from any indication
+        if len(historical_data) < 2:
+            successful_protocols = self.database.get_successful_protocols(
+                min_success_rate=0.8,
+                max_amendments=2
+            )
+            historical_data.extend(successful_protocols[:3])
+        
+        # Add some fallback mock data if database is empty
+        if not historical_data:
+            historical_data = [
             {
                 "protocol_id": "HIST001",
                 "indication": indication,

@@ -17,6 +17,9 @@ from src.ui.protocol_generator_ui import (
     render_generated_protocol_preview,
     render_expert_review_interface
 )
+from src.ui.database_manager_ui import render_database_manager
+from src.database.protocol_database import ProtocolDatabase
+from src.database.protocol_seeder import ProtocolSeeder
 
 # Page configuration
 st.set_page_config(
@@ -86,6 +89,9 @@ def initialize_session_state():
     
     if 'review_status' not in st.session_state:
         st.session_state.review_status = "ready"
+    
+    if 'show_database_manager' not in st.session_state:
+        st.session_state.show_database_manager = False
 
 def render_workflow_header():
     """Render the main workflow header"""
@@ -127,6 +133,41 @@ def render_sidebar_controls():
     """Render sidebar controls and information"""
     
     st.sidebar.header("🎛️ Workflow Controls")
+    
+    # Database Management
+    st.sidebar.subheader("🗄️ Database")
+    
+    if st.sidebar.button("📊 Manage Historical Protocols"):
+        st.session_state.show_database_manager = True
+        st.rerun()
+    
+    # Auto-initialize database if empty
+    try:
+        db = ProtocolDatabase()
+        stats = db.get_database_statistics()
+        protocol_count = stats.get('total_protocols', 0)
+        
+        st.sidebar.metric("Historical Protocols", protocol_count)
+        
+        if protocol_count == 0:
+            if st.sidebar.button("🚀 Initialize Database"):
+                with st.sidebar.spinner("Loading protocols..."):
+                    seeder = ProtocolSeeder(db)
+                    results = seeder.seed_database()
+                    st.sidebar.success(f"Added {results['total_protocols']} protocols!")
+                    st.rerun()
+        
+        db.close()
+    except Exception as e:
+        st.sidebar.error(f"Database error: {str(e)}")
+        if st.sidebar.button("🔄 Reset Database"):
+            try:
+                import os
+                if os.path.exists("protocol_database.db"):
+                    os.remove("protocol_database.db")
+                st.sidebar.success("Database reset. Reload the page.")
+            except:
+                pass
     
     # Current Status
     st.sidebar.subheader("Current Status")
@@ -180,6 +221,17 @@ def main():
     
     # Initialize session state
     initialize_session_state()
+    
+    # Check if database manager should be shown
+    if st.session_state.get('show_database_manager'):
+        render_database_manager()
+        
+        # Back button
+        if st.button("⬅️ Back to Protocol Generator"):
+            st.session_state.show_database_manager = False
+            st.rerun()
+        
+        return
     
     # Render main interface
     render_workflow_header()
