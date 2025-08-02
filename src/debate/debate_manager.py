@@ -40,10 +40,14 @@ class DebateManager:
                 description=description,
                 participants=[agent.role for agent in agents.values()],
                 start_time=datetime.now(),
+                end_time=datetime.now(),  # Will be updated later
+                duration_seconds=0,
                 rounds=[],
                 consensus_score=0.0,
                 final_decision="",
-                status="in_progress"
+                status="in_progress",
+                debate_quality_score=0.0,
+                convergence_rate=0.0
             )
             
             # Round 1: Initial positions
@@ -82,6 +86,7 @@ class DebateManager:
             # Finalize debate
             debate_result.end_time = datetime.now()
             debate_result.status = "completed"
+            debate_result.finalize_debate()
             
             if consensus_score >= self.consensus_threshold:
                 debate_result.final_decision = self._generate_consensus_decision(debate_result)
@@ -89,6 +94,7 @@ class DebateManager:
             else:
                 debate_result.final_decision = self._generate_majority_decision(debate_result)
                 debate_result.status = "timeout"
+                debate_result.finalize_debate()
                 logger.warning(f"Debate timeout. Using majority decision. Score: {consensus_score:.2f}")
             
             # Store in history
@@ -105,10 +111,13 @@ class DebateManager:
                 participants=[],
                 start_time=datetime.now(),
                 end_time=datetime.now(),
+                duration_seconds=0,
                 rounds=[],
                 consensus_score=0.0,
                 final_decision=f"Debate failed: {str(e)}",
-                status="error"
+                status="error",
+                debate_quality_score=0.0,
+                convergence_rate=0.0
             )
     
     def _conduct_initial_round(self, topic: str, description: str, 
@@ -130,6 +139,7 @@ class DebateManager:
                         agent_role=agent.role,
                         content=position_data.get('response', ''),
                         position_type="initial",
+                        reasoning=f"Initial position from {agent.role}",
                         evidence=self._extract_evidence(position_data.get('response', '')),
                         strength=self._calculate_argument_strength(position_data),
                         timestamp=datetime.now(),
@@ -170,6 +180,7 @@ class DebateManager:
                         agent_role=agent.role,
                         content=response_data.get('response', ''),
                         position_type="response",
+                        reasoning=f"Round {round_number} response from {agent.role}",
                         evidence=self._extract_evidence(response_data.get('response', '')),
                         strength=self._calculate_argument_strength(response_data),
                         timestamp=datetime.now(),
