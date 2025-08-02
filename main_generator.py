@@ -113,6 +113,7 @@ def render_workflow_progress():
     ]
     
     current_stage = st.session_state.workflow_stage
+    current_index = next((i for i, (_, sid) in enumerate(workflow_stages) if sid == current_stage), 0)
     
     # Progress indicator
     col1, col2, col3, col4 = st.columns(4)
@@ -122,7 +123,7 @@ def render_workflow_progress():
             if stage_id == current_stage:
                 st.markdown(f"**🔄 {stage_name}**")
                 st.progress(1.0)
-            elif workflow_stages.index((stage_name, stage_id)) < workflow_stages.index((s[0], s[1]) for s in workflow_stages if s[1] == current_stage).__next__():
+            elif i < current_index:
                 st.markdown(f"✅ {stage_name}")
                 st.progress(1.0)
             else:

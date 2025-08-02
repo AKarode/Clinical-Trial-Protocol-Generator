@@ -7,8 +7,12 @@ import pandas as pd
 import json
 from datetime import datetime
 from typing import Dict, List, Any
-import plotly.express as px
-import plotly.graph_objects as go
+try:
+    import plotly.express as px
+    import plotly.graph_objects as go
+    PLOTLY_AVAILABLE = True
+except ImportError:
+    PLOTLY_AVAILABLE = False
 
 def render_protocol_generation_interface():
     """Render the protocol generation interface"""
@@ -115,10 +119,28 @@ def render_protocol_generation_interface():
                 "similar_indications": similar_indications
             }
             
-            # Store in session state for processing
+            # Store in session state and generate protocol immediately
             st.session_state.generation_params = generation_params
-            st.session_state.generation_status = "generating"
-            st.rerun()
+            
+            # Actually generate the protocol here
+            try:
+                from ..agents.generator_agent import ProtocolGeneratorAgent
+                
+                with st.spinner("Generating protocol from historical data..."):
+                    generator = ProtocolGeneratorAgent()
+                    protocol = generator.generate_protocol(generation_params)
+                    
+                    # Store generated protocol
+                    st.session_state.generated_protocol = protocol.get_protocol_summary()
+                    st.session_state.full_protocol = protocol
+                    st.session_state.generation_status = "complete"
+                    
+                st.success("Protocol generated successfully!")
+                st.rerun()
+                
+            except Exception as e:
+                st.error(f"Protocol generation failed: {str(e)}")
+                st.session_state.generation_status = "failed"
     
     with col2:
         if st.button("📁 Load Template", use_container_width=True):
@@ -131,7 +153,21 @@ def render_protocol_generation_interface():
 def render_generation_progress():
     """Render protocol generation progress"""
     
-    if st.session_state.get('generation_status') == 'generating':
+    if st.session_state.get('generation_status') == 'complete':
+        st.success("✅ Protocol generation completed successfully!")
+        
+        if st.button("➡️ Proceed to Expert Review"):
+            st.session_state.review_status = "starting"
+            st.rerun()
+    
+    elif st.session_state.get('generation_status') == 'failed':
+        st.error("❌ Protocol generation failed. Please try again with different parameters.")
+        
+        if st.button("🔄 Retry Generation"):
+            st.session_state.generation_status = "ready"
+            st.rerun()
+    
+    elif st.session_state.get('generation_status') == 'generating':
         st.header("🔄 Generating Protocol...")
         
         progress_container = st.container()
