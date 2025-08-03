@@ -145,75 +145,171 @@ class ProtocolPDFGenerator:
             raise
     
     def _add_title_page(self, story: List, protocol):
-        """Add title page"""
+        """Add professional title page matching industry standards"""
         
-        # Protocol title
-        title = getattr(protocol, 'title', 'Clinical Trial Protocol')
-        story.append(Paragraph(title, self.styles['ProtocolTitle']))
-        story.append(Spacer(1, 30))
+        # Header with NCT number placeholder
+        story.append(Paragraph("NCT[TO BE ASSIGNED]", ParagraphStyle(
+            name='NCTHeader',
+            fontSize=12,
+            alignment=TA_CENTER,
+            spaceAfter=30
+        )))
         
-        # Protocol information table
+        # Main title section
+        story.append(Paragraph("CLINICAL TRIAL PROTOCOL", ParagraphStyle(
+            name='MainTitle',
+            fontSize=18,
+            alignment=TA_CENTER,
+            fontName='Helvetica-Bold',
+            spaceAfter=30
+        )))
+        
+        # Protocol details table - professional format
+        protocol_title = getattr(protocol, 'title', 'Clinical Trial Protocol')
         protocol_info = [
-            ['Protocol ID:', getattr(protocol, 'protocol_id', 'Not specified')],
-            ['Phase:', str(getattr(protocol, 'phase', 'Not specified'))],
-            ['Indication:', getattr(protocol, 'indication', 'Not specified')],
-            ['Sponsor:', 'AI-Generated Protocol'],
-            ['Version:', '1.0'],
-            ['Date:', datetime.now().strftime('%B %d, %Y')]
+            ['Protocol title:', protocol_title],
+            ['Protocol number:', getattr(protocol, 'protocol_id', f'PROT-{datetime.now().strftime("%Y%m%d")}')],
+            ['Amendment number:', 'Not applicable'],
+            ['Compound number (INN):', getattr(protocol, 'intervention_name', 'Investigational Product')],
+            ['Brief title:', protocol_title[:80] + '...' if len(protocol_title) > 80 else protocol_title],
+            ['Study phase:', str(getattr(protocol, 'phase', 'Phase III'))],
+            ['Sponsor name:', 'Clinical Trial Protocol Generator AI'],
+            ['Legal registered address:', 'Generated via AI Protocol Designer'],
         ]
         
-        table = Table(protocol_info, colWidths=[2*inch, 4*inch])
+        # Add regulatory identifiers
+        regulatory_info = [
+            ['', ''],
+            ['Regulatory agency identifier number(s):', ''],
+            ['IND:', 'To be assigned'],
+            ['EudraCT:', 'To be assigned'], 
+            ['NCT:', 'To be assigned'],
+            ['WHO:', 'To be assigned'],
+            ['Other:', 'Not applicable']
+        ]
+        
+        protocol_info.extend(regulatory_info)
+        
+        table = Table(protocol_info, colWidths=[2.5*inch, 4*inch])
         table.setStyle(TableStyle([
             ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
             ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, -1), 12),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 12),
+            ('FONTSIZE', (0, 0), (-1, -1), 10),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
         ]))
         
         story.append(table)
-        story.append(Spacer(1, 50))
+        story.append(Spacer(1, 30))
         
-        # Executive summary
-        story.append(Paragraph("Executive Summary", self.styles['SectionHeader']))
-        
-        summary_text = f"""
-        This is a comprehensive {getattr(protocol, 'phase', 'Phase III')} clinical trial protocol designed using 
-        artificial intelligence and based on analysis of historical successful trials. The study will evaluate 
-        the safety and efficacy of the investigational intervention in patients with {getattr(protocol, 'indication', 'the target indication')}.
-        
-        The protocol has been designed to minimize amendment risk through comprehensive upfront planning, 
-        with an estimated sample size of {getattr(protocol.sample_size, 'total_sample_size', 'TBD')} patients 
-        and a total budget of ${getattr(protocol.budget_estimate, 'total_budget', 0):,.0f}.
-        """
-        
-        story.append(Paragraph(summary_text, self.styles['ProtocolBody']))
-    
-    def _add_table_of_contents(self, story: List):
-        """Add table of contents"""
-        
-        story.append(Paragraph("Table of Contents", self.styles['SectionHeader']))
-        
-        toc_items = [
-            "1. Protocol Summary",
-            "2. Study Objectives", 
-            "3. Background and Rationale",
-            "4. Study Design",
-            "5. Study Population",
-            "6. Intervention Description",
-            "7. Outcomes",
-            "8. Participant Timeline",
-            "9. Sample Size",
-            "10. Assignment of Interventions",
-            "11. Data Management",
-            "12. Statistical Analysis",
-            "13. Monitoring",
-            "14. Ethics and Dissemination",
-            "15. Appendices"
+        # Date and page info
+        date_info = [
+            ['Date:', datetime.now().strftime('%d-%b-%Y')],
+            ['Total number of pages:', 'TBD']
         ]
         
-        for item in toc_items:
-            story.append(Paragraph(item, self.styles['Normal']))
-            story.append(Spacer(1, 6))
+        date_table = Table(date_info, colWidths=[1*inch, 2*inch])
+        date_table.setStyle(TableStyle([
+            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, -1), 10),
+        ]))
+        
+        story.append(date_table)
+        story.append(Spacer(1, 30))
+        
+        # Confidentiality statement (industry standard)
+        confidentiality_text = """
+        Any and all information presented in this document shall be treated as confidential and shall remain the exclusive property of the Sponsor. 
+        The use of such confidential information must be restricted to the recipient for the agreed purpose and must not be disclosed, published or 
+        otherwise communicated to any unauthorized persons, for any reason, in any form whatsoever without the prior written consent of the Sponsor.
+        """
+        
+        story.append(Paragraph(confidentiality_text, ParagraphStyle(
+            name='Confidentiality',
+            fontSize=8,
+            alignment=TA_JUSTIFY,
+            spaceAfter=20
+        )))
+        
+        # Footer with template reference
+        story.append(Paragraph(f"According to Template: AI Protocol Generator Version 1.0, dated {datetime.now().strftime('%d-%b-%Y')}", 
+                             ParagraphStyle(
+                                 name='TemplateRef',
+                                 fontSize=8,
+                                 alignment=TA_LEFT
+                             )))
+    
+    def _add_table_of_contents(self, story: List):
+        """Add professional table of contents matching industry standards"""
+        
+        story.append(Paragraph("TABLE OF CONTENTS", self.styles['SectionHeader']))
+        story.append(Spacer(1, 12))
+        
+        # Professional TOC structure matching provided example
+        toc_items = [
+            ("CLINICAL TRIAL PROTOCOL", "1"),
+            ("PROTOCOL AMENDMENT SUMMARY OF CHANGES", "2"),
+            ("TABLE OF CONTENTS", "3"),
+            ("LIST OF TABLES", "7"),
+            ("LIST OF FIGURES", "7"),
+            ("1    PROTOCOL SUMMARY", "8"),
+            ("1.1  SYNOPSIS", "8"),
+            ("1.2  SCHEMA", "10"),
+            ("1.3  SCHEDULE OF ACTIVITIES (SOA)", "11"),
+            ("2    INTRODUCTION", "13"),
+            ("2.1  STUDY RATIONALE", "13"),
+            ("2.2  BACKGROUND", "13"),
+            ("2.3  BENEFIT/RISK ASSESSMENT", "14"),
+            ("3    OBJECTIVES AND ENDPOINTS", "15"),
+            ("3.1  APPROPRIATENESS OF MEASUREMENTS", "15"),
+            ("4    STUDY DESIGN", "16"),
+            ("4.1  OVERALL DESIGN", "16"),
+            ("4.2  SCIENTIFIC RATIONALE FOR STUDY DESIGN", "16"),
+            ("4.3  JUSTIFICATION FOR DOSE", "16"),
+            ("4.4  END OF STUDY DEFINITION", "17"),
+            ("5    STUDY POPULATION", "18"),
+            ("5.1  INCLUSION CRITERIA", "18"),
+            ("5.2  EXCLUSION CRITERIA", "19"),
+            ("5.3  LIFESTYLE CONSIDERATIONS", "20"),
+            ("5.4  SCREEN FAILURES", "20"),
+            ("5.5  CRITERIA FOR TEMPORARILY DELAYING", "20"),
+            ("6    STUDY INTERVENTION(S) AND CONCOMITANT THERAPY", "21"),
+            ("6.1  STUDY INTERVENTION(S) ADMINISTERED", "21"),
+            ("6.2  PREPARATION/HANDLING/STORAGE/ACCOUNTABILITY", "21"),
+            ("6.3  MEASURES TO MINIMIZE BIAS: RANDOMIZATION AND BLINDING", "22"),
+            ("6.4  STUDY INTERVENTION COMPLIANCE", "22"),
+            ("6.5  DOSE MODIFICATION", "22"),
+            ("6.6  CONTINUED ACCESS TO INTERVENTION AFTER THE END OF THE STUDY", "22"),
+            ("6.7  TREATMENT OF OVERDOSE", "22"),
+            ("6.8  CONCOMITANT THERAPY", "23"),
+            ("7    DISCONTINUATION OF STUDY INTERVENTION AND PARTICIPANT DISCONTINUATION/WITHDRAWAL", "24"),
+            ("7.1  DISCONTINUATION OF STUDY INTERVENTION", "24"),
+            ("7.2  PARTICIPANT DISCONTINUATION/WITHDRAWAL FROM THE STUDY", "25"),
+            ("7.3  LOST TO FOLLOW UP", "26"),
+            ("8    STUDY ASSESSMENTS AND PROCEDURES", "27"),
+            ("8.1  EFFICACY ASSESSMENTS", "27"),
+            ("8.2  SAFETY ASSESSMENTS", "27"),
+            ("8.3  ADVERSE EVENTS (AES), SERIOUS ADVERSE EVENTS (SAES) AND OTHER SAFETY REPORTING", "28")
+        ]
+        
+        # Create TOC table with page numbers
+        toc_data = []
+        for item, page in toc_items:
+            # Add dots between title and page number
+            dots = "." * (80 - len(item) - len(page))
+            toc_data.append([item + " " + dots + " " + page])
+        
+        toc_table = Table(toc_data, colWidths=[6.5*inch])
+        toc_table.setStyle(TableStyle([
+            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('FONTSIZE', (0, 0), (-1, -1), 10),
+            ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
+        ]))
+        
+        story.append(toc_table)
     
     def _add_protocol_summary(self, story: List, protocol):
         """Add protocol summary section"""
