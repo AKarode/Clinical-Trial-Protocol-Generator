@@ -437,8 +437,32 @@ def render_next_steps():
                 mime="application/json"
             )
         
-        if st.button("📑 Generate PDF Report", use_container_width=True):
-            st.info("PDF report generation would be implemented with detailed protocol document.")
+        if st.button("📑 Generate Comprehensive PDF Report", use_container_width=True):
+            try:
+                full_protocol = st.session_state.get('full_protocol')
+                if not full_protocol:
+                    st.error("Full protocol data not available for PDF generation")
+                else:
+                    from src.export.pdf_generator import ProtocolPDFGenerator
+                    
+                    with st.spinner("Generating comprehensive 60-80 page PDF protocol..."):
+                        pdf_generator = ProtocolPDFGenerator()
+                        pdf_bytes = pdf_generator.generate_comprehensive_protocol_pdf(full_protocol)
+                        
+                        st.download_button(
+                            label="📥 Download Full Protocol PDF",
+                            data=pdf_bytes,
+                            file_name=f"protocol_{full_protocol.protocol_id}_{datetime.now().strftime('%Y%m%d')}.pdf",
+                            mime="application/pdf",
+                            use_container_width=True
+                        )
+                        
+                        st.success("✅ Comprehensive PDF protocol generated successfully!")
+                        st.info("PDF includes: NIH 15-section template, detailed endpoints, comprehensive criteria, budget analysis, timeline, and risk assessment")
+                        
+            except Exception as e:
+                st.error(f"PDF generation failed: {str(e)}")
+                st.exception(e)
         
         if st.button("📊 Export to ClinicalTrials.gov", use_container_width=True):
             st.info("Integration with ClinicalTrials.gov registry would be available here.")
