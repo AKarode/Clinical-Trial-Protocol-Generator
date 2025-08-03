@@ -265,6 +265,46 @@ def render_generated_protocol_preview():
     with tab5:
         render_protocol_budget(protocol)
     
+    # Add PDF Export Section
+    st.markdown("---")
+    st.subheader("📄 Export Protocol")
+    
+    col1, col2 = st.columns([2, 1])
+    
+    with col1:
+        if st.button("📄 Generate Comprehensive PDF Report", type="primary", use_container_width=True):
+            try:
+                full_protocol = st.session_state.get('full_protocol')
+                if not full_protocol:
+                    st.error("Full protocol data not available for PDF generation")
+                    return
+                
+                from ..export.pdf_generator import ProtocolPDFGenerator
+                from datetime import datetime
+                
+                with st.spinner("Generating comprehensive 60-80 page PDF protocol..."):
+                    pdf_generator = ProtocolPDFGenerator()
+                    pdf_bytes = pdf_generator.generate_comprehensive_protocol_pdf(full_protocol)
+                    
+                    # Create download button
+                    st.download_button(
+                        label="📥 Download Full Protocol PDF",
+                        data=pdf_bytes,
+                        file_name=f"protocol_{full_protocol.protocol_id}_{datetime.now().strftime('%Y%m%d')}.pdf",
+                        mime="application/pdf",
+                        use_container_width=True
+                    )
+                    
+                    st.success("✅ Comprehensive PDF protocol generated successfully!")
+                    st.info("PDF includes: NIH 15-section template, detailed endpoints, comprehensive criteria, budget analysis, timeline, and risk assessment")
+                    
+            except Exception as e:
+                st.error(f"PDF generation failed: {str(e)}")
+                st.exception(e)
+                
+    with col2:
+        st.info("**PDF Report Contents:**\n\n• NIH Protocol Template (15 sections)\n• Comprehensive endpoints analysis\n• Detailed inclusion/exclusion criteria\n• Budget breakdown and timeline\n• Risk assessment and mitigation\n• Amendment prevention analysis")
+    
     # Action Buttons
     col1, col2, col3 = st.columns([2, 1, 1])
     
