@@ -27,9 +27,15 @@ class ProgressiveWizard:
             st.session_state.wizard_step = 0
         if 'wizard_data' not in st.session_state:
             st.session_state.wizard_data = {}
+        
+        # Add demo data option
+        self._add_demo_data_option()
     
     def render(self):
         """Render the progressive wizard UI"""
+        
+        # Demo data banner
+        self.render_demo_banner()
         
         # Progress indicator
         self._render_progress_bar()
@@ -554,3 +560,72 @@ class ProgressiveWizard:
         st.session_state.wizard_step = 0
         st.session_state.wizard_data = {}
         st.rerun()
+    
+    def _add_demo_data_option(self):
+        """Add option to load demo data"""
+        if 'demo_loaded' not in st.session_state:
+            st.session_state.demo_loaded = False
+    
+    def load_demo_data(self):
+        """Load comprehensive demo data for breast cancer trial"""
+        demo_data = {
+            # Study Configuration
+            'disease': 'HER2-positive metastatic breast cancer',
+            'line_of_therapy': 'First-line',
+            'intervention': {
+                'inn_name': 'trastuzumab deruxtecan',
+                'dose': '5.4 mg/kg',
+                'route': 'Intravenous',
+                'schedule': 'Every 3 weeks'
+            },
+            
+            # Study Design
+            'design': {
+                'phase': 'Phase III',
+                'allocation': 'Randomized',
+                'blinding': 'Open-label',
+                'duration_months': 48
+            },
+            'stats': {
+                'alpha': 0.05,
+                'power': 0.90,
+                'effect_size': 0.65,  # Hazard ratio for progression-free survival
+                'dropout_rate': 0.20
+            },
+            
+            # Budget & Monitoring
+            'target_enrollment': 524,
+            'monitoring': {
+                'dsmb_frequency': 'Quarterly',
+                'early_stop_rules': 'Futility analysis at 50% enrollment for PFS. Safety stopping rule if >15% treatment-related SAEs grade ≥3. Efficacy boundary crossed at interim analysis with O\'Brien-Fleming alpha spending.'
+            },
+            'max_per_patient_cost': 75000,
+            'geographic_scope': ['United States', 'European Union', 'Asia-Pacific']
+        }
+        
+        st.session_state.wizard_data = demo_data
+        st.session_state.demo_loaded = True
+        st.rerun()
+    
+    def render_demo_banner(self):
+        """Render demo data loading banner"""
+        if not st.session_state.demo_loaded:
+            st.info("💡 **Quick Demo**: Want to see the system in action? Click below to load a realistic breast cancer trial example")
+            
+            col1, col2, col3 = st.columns([1, 1, 2])
+            with col1:
+                if st.button("🎯 Load Demo Data", type="primary"):
+                    self.load_demo_data()
+            with col2:
+                if st.button("🔄 Start Fresh"):
+                    self.reset_wizard()
+            with col3:
+                st.write("Demo loads HER2+ breast cancer trial with trastuzumab deruxtecan")
+        else:
+            st.success("📊 **Demo Data Loaded**: HER2-positive metastatic breast cancer trial with trastuzumab deruxtecan")
+            col1, col2 = st.columns([1, 3])
+            with col1:
+                if st.button("🔄 Clear Demo"):
+                    self.reset_wizard()
+            with col2:
+                st.write("Realistic Phase III trial based on DESTINY-Breast03 study design")

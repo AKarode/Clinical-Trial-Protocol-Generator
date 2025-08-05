@@ -105,6 +105,23 @@ def main():
             help="Choose how you want to use the application"
         )
         
+        st.markdown("---")
+        st.subheader("Demo Examples")
+        
+        if st.button("🎯 Load Breast Cancer Demo", use_container_width=True):
+            load_breast_cancer_demo()
+        
+        if st.button("🫁 Load Lung Cancer Demo", use_container_width=True):
+            load_lung_cancer_demo()
+        
+        if st.button("💉 Load Diabetes Demo", use_container_width=True):
+            load_diabetes_demo()
+        
+        st.markdown("---")
+        
+        if st.button("🔄 Reset All Data", use_container_width=True):
+            reset_all_session_data()
+        
         if mode == "System Tests":
             render_system_tests()
             return
@@ -123,6 +140,37 @@ def render_progressive_wizard():
     
     st.header("📋 Progressive Protocol Wizard")
     st.markdown("Create your clinical trial protocol step-by-step with real-time validation")
+    
+    # Show demo info if loaded
+    if st.session_state.get('demo_loaded', False):
+        demo_type = st.session_state.get('demo_type', 'unknown')
+        demo_names = {
+            'breast_cancer': 'HER2+ Metastatic Breast Cancer (DESTINY-Breast03 design)',
+            'lung_cancer': 'NSCLC First-line Immunotherapy (KEYNOTE-189 design)', 
+            'diabetes': 'T2DM Cardiovascular Outcomes (SUSTAIN-6 design)'
+        }
+        
+        st.info(f"📊 **Demo Active**: {demo_names.get(demo_type, 'Clinical Trial Demo')} - Realistic trial data pre-loaded")
+        
+        # Show quick demo summary
+        wizard_data = st.session_state.get('wizard_data', {})
+        if wizard_data:
+            with st.expander("📋 Demo Data Summary", expanded=False):
+                col1, col2 = st.columns(2)
+                with col1:
+                    st.write("**Study Overview:**")
+                    st.write(f"• Disease: {wizard_data.get('disease', 'N/A')}")
+                    st.write(f"• Phase: {wizard_data.get('design', {}).get('phase', 'N/A')}")
+                    st.write(f"• Intervention: {wizard_data.get('intervention', {}).get('inn_name', 'N/A')}")
+                    st.write(f"• Target Enrollment: {wizard_data.get('target_enrollment', 'N/A'):,}")
+                with col2:
+                    st.write("**Key Parameters:**")
+                    st.write(f"• Duration: {wizard_data.get('design', {}).get('duration_months', 'N/A')} months")
+                    st.write(f"• Power: {wizard_data.get('stats', {}).get('power', 'N/A'):.0%}")
+                    st.write(f"• Effect Size: {wizard_data.get('stats', {}).get('effect_size', 'N/A')}")
+                    st.write(f"• Max Cost/Patient: ${wizard_data.get('max_per_patient_cost', 0):,}")
+                
+                st.markdown("**Ready to generate?** All wizard steps are pre-filled. You can proceed directly to Step 4 (Review) or modify any parameters first.")
     
     # Initialize wizard
     if 'wizard' not in st.session_state:
@@ -148,7 +196,9 @@ def render_progressive_wizard():
                     'phase': wizard_data.get('design', {}).get('phase', ''),
                     'target_enrollment': wizard_data.get('target_enrollment', 300),
                     'intervention_name': wizard_data.get('intervention', {}).get('inn_name', ''),
-                    'intervention_type': 'Drug'  # Default
+                    'intervention_type': 'Drug',  # Default
+                    'study_duration_months': wizard_data.get('design', {}).get('duration_months', 36),
+                    'generation_mode': st.session_state.get('generation_mode', 'Review (balanced)')
                 }
                 
                 protocol = generator.generate_protocol(params)
@@ -395,6 +445,48 @@ def render_system_tests():
             except Exception as e:
                 st.error(f"❌ System test failed: {str(e)}")
                 st.exception(e)
+
+def load_breast_cancer_demo():
+    """Load breast cancer demo data"""
+    from src.demo.clinical_examples import ClinicalTrialExamples
+    
+    example = ClinicalTrialExamples.get_breast_cancer_example()
+    st.session_state.wizard_data = example['data']
+    st.session_state.demo_loaded = True
+    st.session_state.demo_type = 'breast_cancer'
+    st.success(f"✅ Loaded: {example['study_name']}")
+    st.rerun()
+
+def load_lung_cancer_demo():
+    """Load lung cancer demo data"""
+    from src.demo.clinical_examples import ClinicalTrialExamples
+    
+    example = ClinicalTrialExamples.get_lung_cancer_example()
+    st.session_state.wizard_data = example['data']
+    st.session_state.demo_loaded = True
+    st.session_state.demo_type = 'lung_cancer'
+    st.success(f"✅ Loaded: {example['study_name']}")
+    st.rerun()
+
+def load_diabetes_demo():
+    """Load diabetes demo data"""
+    from src.demo.clinical_examples import ClinicalTrialExamples
+    
+    example = ClinicalTrialExamples.get_diabetes_example()
+    st.session_state.wizard_data = example['data']
+    st.session_state.demo_loaded = True
+    st.session_state.demo_type = 'diabetes'
+    st.success(f"✅ Loaded: {example['study_name']}")
+    st.rerun()
+
+def reset_all_session_data():
+    """Reset all session data"""
+    keys_to_reset = ['wizard_data', 'demo_loaded', 'demo_type', 'wizard_step', 'generated_protocol', 'validation_report']
+    for key in keys_to_reset:
+        if key in st.session_state:
+            del st.session_state[key]
+    st.success("🔄 All data reset")
+    st.rerun()
 
 if __name__ == "__main__":
     main()
