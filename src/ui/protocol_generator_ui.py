@@ -305,6 +305,40 @@ def render_generated_protocol_preview():
     with col2:
         st.info("**PDF Report Contents:**\n\n• NIH Protocol Template (15 sections)\n• Comprehensive endpoints analysis\n• Detailed inclusion/exclusion criteria\n• Budget breakdown and timeline\n• Risk assessment and mitigation\n• Amendment prevention analysis")
     
+    # Add validation dashboard
+    st.markdown("---")
+    st.subheader("🔍 Protocol Validation")
+    
+    if st.button("🎯 Run Comprehensive Validation", type="secondary", use_container_width=True):
+        try:
+            full_protocol = st.session_state.get('full_protocol')
+            if not full_protocol:
+                st.error("Full protocol data not available for validation")
+                return
+            
+            from ..validation.protocol_validator import ProtocolValidator
+            from ..ui.validation_dashboard import render_validation_dashboard
+            
+            with st.spinner("Running comprehensive protocol validation..."):
+                validator = ProtocolValidator()
+                validation_issues = validator.validate_protocol(full_protocol)
+                validation_report = validator.generate_validation_report(validation_issues)
+                
+                # Store validation results
+                st.session_state.validation_report = validation_report
+                
+                # Show validation dashboard
+                render_validation_dashboard(validation_report)
+                
+        except Exception as e:
+            st.error(f"Validation failed: {str(e)}")
+            st.exception(e)
+    
+    # Show validation summary if available
+    if 'validation_report' in st.session_state:
+        from ..ui.validation_dashboard import render_validation_summary_card
+        render_validation_summary_card(st.session_state.validation_report)
+    
     # Action Buttons
     col1, col2, col3 = st.columns([2, 1, 1])
     
