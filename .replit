@@ -18,15 +18,15 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Protocol Generator"
+args = "Enhanced Protocol Generator"
 
 [[workflows.workflow]]
-name = "Protocol Generator"
+name = "Enhanced Protocol Generator"
 author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "streamlit run main_generator.py --server.port 5000"
+args = "streamlit run main_enhanced.py --server.port 5000"
 waitForPort = 5000
 
 [[ports]]
