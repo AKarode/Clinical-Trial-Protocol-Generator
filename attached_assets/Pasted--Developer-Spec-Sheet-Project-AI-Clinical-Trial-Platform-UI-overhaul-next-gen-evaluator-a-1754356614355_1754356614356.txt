@@ -1,0 +1,150 @@
+# Developer Spec Sheet
+
+**Project:** AI Clinical-Trial Platform — UI overhaul + next-gen evaluator-agent pipeline
+**Date:** 5 Aug 2025
+
+---
+
+## 1 — Why we’re doing this
+
+* Users dislike the current Replit-based wizard (see screenshot) and reviewers “approve” drafts without making real edits.
+* Output protocols still ship with obvious red flags (e.g., **duration conflict** of *122 mo* vs *36-60 mo* and empty drug names) that agents should have caught. &#x20;
+* We need:
+
+  1. **A friction-free UI** that demands clean inputs.
+  2. **Evaluator agents** that slow down, cross-check, *and* auto-patch the JSON before humans see it.
+
+---
+
+## 2 — UX / UI Requirements
+
+| ID   | Feature                          | Acceptance Criteria                                                                                                               | Notes                                                  |
+| ---- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| UI-1 | **Progressive Wizard**           | 4-step flow (Config → Design → Budget → Review). “Next” stays disabled until all *required* JSON keys validate.                   | Use a JSONSchema gate.                                 |
+| UI-2 | **Contextual Help Chips**        | Hovering ❓ shows NIH/SPIRIT guidance + examples (e.g., “Primary Objective” sample text).                                          | Reduces placeholders.                                  |
+| UI-3 | **Real-time Consistency Banner** | If a field conflicts with another (duration, N, phase), banner turns red with diff.                                               | Powered by backend “consistency service”.              |
+| UI-4 | **History & Compare**            | Users can load a historical protocol, fork it, and see side-by-side diff (green = add, red = del).                                | Keeps “6 historical protocols” area useful.            |
+| UI-5 | **Inline AI Suggestions**        | While typing “Specific Intervention,” dropdown auto-suggests INN names with dosing ranges from FDA Orange Book.                   | Prevents blanks like “Safety and Efficacy of \_\_\_ ”  |
+| UI-6 | **Reviewer Mode**                | Track-changes view; reviewers must either *accept*, *reject*, or *edit* each agent-generated patch before “Approve” lights green. | Forces real edits.                                     |
+| UI-7 | **Speed vs Rigor Toggle**        | Slider: *Draft (fast)* ↔ *Submission-ready (slow, multi-agent)* so users know why eval takes longer.                              | Connects to agent pipeline depth.                      |
+| UI-8 | **Export Pack**                  | One-click export to: NIH .docx, SPIRIT checklist (.xlsx), FDA 1572 (.pdf), ClinicalTrials.gov XML.                                | Uses server-side pandoc templates.                     |
+
+---
+
+## 3 — Generator Input Contract (JSONSchema excerpts)
+
+```jsonc
+{
+  "disease":        { "type": "string",  "minLength": 5 },
+  "intervention":   { "type": "object",
+    "required": ["inn_name", "dose", "route", "schedule"]
+  },
+  "design":         { "type": "object",
+    "required": ["phase","allocation","blinding","duration_months"]
+  },
+  "stats":          { "type": "object",
+    "required": ["alpha","power","effect_size","dropout_rate"]
+  },
+  "monitoring":     { "type": "object",
+    "required": ["dsmb_frequency","early_stop_rules"]
+  }
+}
+```
+
+*If any `required` key missing ⇒ UI-1 blocks progression; generator never emits a placeholder.*
+
+---
+
+## 4 — Evaluator-Agent Pipeline 2.0
+
+### 4.1 Architecture
+
+```
+Draft JSON
+   │
+   ├──►  A. Schema Validator  (fast, rule-based)
+   │      └─ rejects blanks / type errors
+   │
+   ├──►  B. Consistency Checker
+   │      └─ graph queries: duration vs timeline, power vs N, etc.
+   │
+   ├──►  C. Stats Recalculator
+   │      └─ re-compute sample size; patch mismatches (>5%)
+   │
+   ├──►  D. Medical-Logic QA
+   │      └─ ontology checks: line-of-therapy vs inclusion ECOG, etc.
+   │
+   ├──►  E. Cost & Feasibility Bench-marker
+   │      └─ flags per-patient cost outliers (>2 SD vs Citeline)
+   │
+   ├──►  F. Readability & Plain-Language LLM
+   │      └─ scores Flesch; rewrites complex sentences
+   │
+   └──►  G. Patch Aggregator
+          └─ produces JSON Patch + markdown rationale
+```
+
+*Each stage outputs* `{ "patch": [...], "comment": "...", "severity": "warning|critical" }`.
+
+### 4.2 Agent slow-down & depth controls
+
+| Mode       | Agents run                                | Max tokens | Expected runtime |
+| ---------- | ----------------------------------------- | ---------- | ---------------- |
+| Draft      | A + F only                                | 2 k        | < 20 s           |
+| Review     | A-G                                       | 6 k        | \~90 s           |
+| Submission | A-G + 2 bootstrap reruns until 0 critical | 10 k       | > 3 min          |
+
+*UI-7 connects to pipeline depth.*
+
+### 4.3 Patch examples
+
+*Example conflict detected:*
+
+```diff
+- "duration_months": 122
++ "duration_months": 60   // Based on Study Design section
+```
+
+*Rationale:* “Duration in Synopsis (122 mo) conflicts with Design (36-60 mo + 24 mo FU).” &#x20;
+
+---
+
+## 5 — Evaluator Agent Scoring Rubric
+
+| Section            | Checks                                | Pass ≥ | Warn            | Fail         |
+| ------------------ | ------------------------------------- | ------ | --------------- | ------------ |
+| Header             | All IDs present                       | 100 %  | n/a             | any blank    |
+| Synopsis vs Design | duration, N, phase consistent         | 100 %  | > 1 mismatch    | any critical |
+| Stats              | α/power/N match formula               | ±2 %   | 2-5 %           | > 5 %        |
+| Safety             | DSMB + stopping rules present         | yes    | generic text    | missing      |
+| SoA                | grid exists & aligns with assessments | yes    | minor mis-align | missing      |
+| Cost               | per-patient within 2 SD               | yes    | 2-4 SD          | > 4 SD       |
+
+Failing any *critical* block prevents reviewers from approving until fixed (enforced by UI-6).
+
+---
+
+## 6 — Dev Tasks & Milestones
+
+1. **Week 1:** Implement JSONSchema + UI-1 blocking.
+2. **Week 2:** Build Consistency Checker microservice (Python + NetworkX).
+3. **Week 3:** Wire agent pipeline with FastAPI endpoints; expose `/evaluate?mode=`.
+4. **Week 4:** Integrate Patch Aggregator into Reviewer Mode with diff-render (react-diff-viewer).
+5. **Week 5:** UX polish: help chips, progress bar, speed-vs-rigor slider.
+6. **Week 6:** Export pack (pandoc templates) and ClinicalTrials.gov XML writer.
+7. **Week 7-8 (beta):** User testing → bug fix sprint → GA launch.
+
+---
+
+## 7 — Definition of Done
+
+* **Generator** never emits “TBD” / empty required fields.
+* UI blocks advance until JSON valid; displays inline guidance.
+* Evaluator pipeline returns ≥ 5 actionable patches on the sample kidney-cancer protocol.
+* Reviewer must accept/reject each patch; empty review not possible.
+* Exported NIH .docx renders without section header gaps.
+* Latency targets: **Draft** < 30 s, **Submission** < 4 min for 60-page protocol.
+
+---
+
+### Deliver this spec to the dev & AI teams so we can ship a platform that surfaces **real fixes** instead of rubber-stamping flawed drafts.
