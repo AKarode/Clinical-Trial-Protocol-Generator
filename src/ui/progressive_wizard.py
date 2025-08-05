@@ -400,6 +400,19 @@ class ProgressiveWizard:
         # Store generation mode
         st.session_state.generation_mode = mode
         
+        # Show what will happen
+        st.markdown("---")
+        st.subheader("📋 Ready to Generate")
+        
+        if mode == "Draft (fast)":
+            st.info("🚀 **Draft Mode**: Fast generation with basic validation (~30 seconds)")
+        elif mode == "Review (balanced)":
+            st.info("⚖️ **Review Mode**: Comprehensive validation with full agent review (~90 seconds)")
+        else:
+            st.info("🎯 **Submission Mode**: Maximum rigor with multi-agent consensus (~3+ minutes)")
+        
+        st.write("Click 'Generate Protocol' below to start the generation process.")
+        
         return True  # Review step is always valid
     
     def _render_navigation(self):
@@ -427,8 +440,12 @@ class ProgressiveWizard:
                     st.error("Complete all required fields to continue")
             else:
                 # Generate button on final step
-                if st.button("🎯 Generate Protocol", type="primary", use_container_width=True):
-                    return True  # Signal to start generation
+                generate_clicked = st.button("🎯 Generate Protocol", type="primary", use_container_width=True)
+                if generate_clicked:
+                    st.session_state.generate_requested = True
+                    st.rerun()
+                
+                return st.session_state.get('generate_requested', False)
         
         return False
     

@@ -181,54 +181,90 @@ def render_progressive_wizard():
     # Render wizard
     generation_requested = wizard.render()
     
-    if generation_requested:
+    # Check if generation was requested
+    if st.session_state.get('generate_requested', False):
         # Get wizard data
         wizard_data = wizard.get_wizard_data()
         
-        # Generate protocol
-        with st.spinner("Generating comprehensive protocol..."):
-            try:
-                generator = ProtocolGeneratorAgent()
-                
-                # Convert wizard data to generator parameters
-                params = {
-                    'indication': wizard_data.get('disease', ''),
-                    'phase': wizard_data.get('design', {}).get('phase', ''),
-                    'target_enrollment': wizard_data.get('target_enrollment', 300),
-                    'intervention_name': wizard_data.get('intervention', {}).get('inn_name', ''),
-                    'intervention_type': 'Drug',  # Default
-                    'study_duration_months': wizard_data.get('design', {}).get('duration_months', 36),
-                    'generation_mode': st.session_state.get('generation_mode', 'Review (balanced)')
-                }
-                
-                protocol = generator.generate_protocol(params)
-                
-                # Store protocol in session state
-                st.session_state.generated_protocol = protocol
-                st.session_state.wizard_data = wizard_data
-                
-                st.success("Protocol generated successfully!")
-                
-                # Show protocol summary
-                summary = protocol.get_protocol_summary()
-                
-                col1, col2, col3, col4 = st.columns(4)
-                with col1:
-                    st.metric("Sample Size", f"{summary['sample_size']:,}")
-                with col2:
-                    st.metric("Duration", f"{summary['duration_months']} months")
-                with col3:
-                    st.metric("Total Budget", f"${summary['total_budget']:,.0f}")
-                with col4:
-                    st.metric("Per Patient", f"${summary['total_budget']/summary['sample_size']:,.0f}")
-                
-                # Run validation automatically
-                st.markdown("---")
-                run_protocol_validation(protocol)
-                
-            except Exception as e:
-                st.error(f"Protocol generation failed: {str(e)}")
-                st.exception(e)
+        # Clear the generation request flag
+        st.session_state.generate_requested = False
+        
+        # Show generation progress
+        progress_bar = st.progress(0)
+        status_text = st.empty()
+        
+        # Generate protocol with progress updates
+        try:
+            status_text.text("🔄 Initializing protocol generator...")
+            progress_bar.progress(10)
+            
+            generator = ProtocolGeneratorAgent()
+            
+            status_text.text("📋 Converting wizard data to protocol parameters...")
+            progress_bar.progress(20)
+            
+            # Convert wizard data to generator parameters
+            params = {
+                'indication': wizard_data.get('disease', ''),
+                'phase': wizard_data.get('design', {}).get('phase', ''),
+                'target_enrollment': wizard_data.get('target_enrollment', 300),
+                'intervention_name': wizard_data.get('intervention', {}).get('inn_name', ''),
+                'intervention_type': 'Drug',  # Default
+                'study_duration_months': wizard_data.get('design', {}).get('duration_months', 36),
+                'generation_mode': st.session_state.get('generation_mode', 'Review (balanced)')
+            }
+            
+            status_text.text("🧬 Generating comprehensive clinical protocol...")
+            progress_bar.progress(40)
+            
+            protocol = generator.generate_protocol(params)
+            
+            status_text.text("💾 Storing protocol data...")
+            progress_bar.progress(60)
+            
+            # Store protocol in session state
+            st.session_state.generated_protocol = protocol
+            st.session_state.wizard_data = wizard_data
+            
+            status_text.text("📊 Calculating protocol metrics...")
+            progress_bar.progress(80)
+            
+            # Show protocol summary
+            summary = protocol.get_protocol_summary()
+            
+            progress_bar.progress(100)
+            status_text.text("✅ Protocol generation completed!")
+            
+            # Clear progress indicators after a moment
+            import time
+            time.sleep(1)
+            progress_bar.empty()
+            status_text.empty()
+            
+            st.success("🎉 Protocol generated successfully!")
+            
+            col1, col2, col3, col4 = st.columns(4)
+            with col1:
+                st.metric("Sample Size", f"{summary['sample_size']:,}")
+            with col2:
+                st.metric("Duration", f"{summary['duration_months']} months")
+            with col3:
+                st.metric("Total Budget", f"${summary['total_budget']:,.0f}")
+            with col4:
+                st.metric("Per Patient", f"${summary['total_budget']/summary['sample_size']:,.0f}")
+            
+            # Run validation automatically
+            st.markdown("---")
+            run_protocol_validation(protocol)
+            
+        except Exception as e:
+            progress_bar.empty()
+            status_text.empty()
+            st.error(f"❌ Protocol generation failed: {str(e)}")
+            st.exception(e)
+            # Reset the generate flag so user can try again
+            if 'generate_requested' in st.session_state:
+                del st.session_state['generate_requested']
 
 def run_protocol_validation(protocol):
     """Run comprehensive protocol validation"""
